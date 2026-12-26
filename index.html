@@ -230,8 +230,26 @@
       { id: 97, crime: "我故意污染附近河道，想省下处理成本。后来鱼都不愿意靠近，我才知道省钱也有代价。", severity: "无期" },
       { id: 98, crime: "我为了逃债伪造身份，还把自己登记成不存在的远房表亲。欠款没消失，表亲倒是多了一个。", severity: 10 },
       { id: 99, crime: "我参与策划了一起严重袭击，造成多人受伤。我没有借口，只能为自己的行为承担后果。", severity: "无期" },
-      { id: 100, crime: "我开车时故意冲撞路障逃避检查，差点伤到执勤人员。现在我知道这不是一场能靠运气赢的比赛。", severity: "无期" }
+      { id: 100, crime: "我开车时故意冲撞路障逃避检查，差点伤到执勤人员。现在我知道这不是一场能靠运气赢的比赛。", severity: "无期" },
+      { id: 101, crime: "我蓄意杀害了一名受害者。事后我试图掩盖事实，但最终向警方投案。我必须为造成的伤害承担责任。", severity: "无期" },
+      { id: 102, crime: "我为报复他人，纵火焚烧有人居住的建筑，导致多人伤亡。我没有任何可以推卸责任的理由。", severity: "无期" },
+      { id: 103, crime: "我酒后驾车撞死一名行人后逃离现场。清醒后我投案自首，但这无法挽回受害者的生命。", severity: "无期" },
+      { id: 104, crime: "我绑架一名成年人并限制其自由，向家属勒索钱财。受害者获救后，我被依法追究责任。", severity: "无期" },
+      { id: 105, crime: "我参与拐卖人口，欺骗并控制受害者，强迫他们从事劳动牟利。我知道这严重侵犯了他人的自由与尊严。", severity: "无期" },
+      { id: 106, crime: "我强迫一名成年受害者发生性关系，对方明确表示拒绝。我没有借口，也不应把责任推给受害者。", severity: "无期" },
+      { id: 107, crime: "我未经一名成年人的同意，散布其私密影像牟利，导致受害者遭受持续骚扰。我应承担相应法律责任。", severity: 10 },
+      { id: 108, crime: "我以公开一名成年人的私密影像相威胁，逼迫对方参与成人色情内容拍摄。我知道这种胁迫严重侵害了对方。", severity: "无期" },
+      { id: 109, crime: "我经营成人内容平台时，明知部分私密影像未经当事人同意，仍继续传播并从中获利。", severity: 10 }
     ];
+
+    function createRandomCaseOrder() {
+      const order = cases.map((_, index) => index);
+      for (let index = order.length - 1; index > 0; index--) {
+        const randomIndex = Math.floor(Math.random() * (index + 1));
+        [order[index], order[randomIndex]] = [order[randomIndex], order[index]];
+      }
+      return order;
+    }
 
     const commentPools = {
       lenient: [
@@ -311,6 +329,7 @@
 
     // 集中管理案件进度、当前判决以及逐条播放评论的状态。
     const state = {
+      caseOrder: createRandomCaseOrder(),
       caseIndex: 0,
       sentenceYears: null,
       choice: null,
@@ -355,7 +374,7 @@
     }
 
     function renderCase() {
-      const currentCase = cases[state.caseIndex];
+      const currentCase = cases[state.caseOrder[state.caseIndex]];
       state.sentenceYears = null;
       state.choice = null;
       state.playingComments = false;
@@ -476,7 +495,7 @@
     function deliverVerdict() {
       if (state.choice === null || state.playingComments) return;
       playClickSound();
-      const category = getJudgmentCategory(cases[state.caseIndex]);
+      const category = getJudgmentCategory(cases[state.caseOrder[state.caseIndex]]);
       if (category === "fair") state.totals.fair++;
       else if (category.includes("Lenient")) state.totals.lenient++;
       else state.totals.harsh++;
@@ -520,6 +539,7 @@
     function restartGame() {
       state.timerIds.forEach(timerId => window.clearTimeout(timerId));
       state.timerIds = [];
+      state.caseOrder = createRandomCaseOrder();
       state.caseIndex = 0;
       state.sentenceYears = null;
       state.choice = null;
