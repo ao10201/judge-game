@@ -5,7 +5,7 @@
 ## 运行游戏
 
 - 本地：下载或克隆仓库，直接用浏览器打开 `index.html`。
-- 在线：启用 GitHub Pages 后，访问 `https://ao10201.github.io/judge-game/`。
+- 在线：推送到 `main` 后由 GitHub Actions 自动发布，访问 `https://ao10201.github.io/judge-game/`。
 
 ## 游戏规则
 
@@ -19,4 +19,4 @@
 
 ## 发布到 GitHub Pages
 
-仓库设置中打开 **Settings → Pages**，在 **Build and deployment** 选择 **Deploy from a branch**，分支选 `main`、目录选 `/ (root)` 并保存。部署完成后即可通过上方在线地址访问。
+仓库中的 `.github/workflows/deploy-pages.yml` 会在推送到 `main` 后自动部署静态页面。首次部署若未自动启用 Pages，请在仓库 **Settings → Pages → Build and deployment** 将 **Source** 设为 **GitHub Actions**。部署完成后即可通过上方在线地址访问。
