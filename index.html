@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#211810">
+  <link rel="icon" href="data:,">
+  <title>今日你当法官</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --gold: #e5bf76;
+      --paper: #f4ead9;
+      --muted: #c7b69c;
+      --panel: rgba(43, 31, 22, .95);
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--paper);
+      font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+      background:
+        radial-gradient(ellipse at 50% -15%, rgba(178, 119, 52, .28), transparent 55%),
+        repeating-linear-gradient(90deg, rgba(255,255,255,.018) 0 2px, transparent 2px 90px),
+        linear-gradient(135deg, #17120e, #362419 52%, #1d1510);
+    }
+    button { font: inherit; }
+    .court { width: min(940px, calc(100% - 28px)); margin: 0 auto; padding: 26px 0 36px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; color: var(--muted); font-size: .9rem; letter-spacing: .08em; }
+    .brand { color: #f6d997; font-size: 1.1rem; font-weight: 700; letter-spacing: .16em; }
+    .case-count { white-space: nowrap; border: 1px solid rgba(229,191,118,.35); border-radius: 99px; padding: 7px 12px; }
+    .courtroom { overflow: hidden; border: 1px solid rgba(229,191,118,.38); border-radius: 18px; background: linear-gradient(180deg, rgba(90,58,34,.58), transparent 220px), var(--panel); box-shadow: 0 22px 70px rgba(0,0,0,.45), inset 0 1px rgba(255,255,255,.06); }
+    .bench { height: 13px; border-bottom: 1px solid rgba(255,220,150,.35); background: linear-gradient(90deg, #382014, #8b5a30 20%, #4b2d1b 50%, #80532e 80%, #321d12); box-shadow: 0 5px 15px rgba(0,0,0,.3); }
+    main { padding: clamp(20px, 5vw, 42px); }
+    .case-label { color: var(--gold); font-size: .82rem; letter-spacing: .14em; }
+    h1 { margin: 10px 0 20px; color: #fff4df; font-size: clamp(1.55rem, 4vw, 2.2rem); }
+    .defendant { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 28px; }
+    .avatar { display: grid; flex: 0 0 46px; width: 46px; height: 46px; place-items: center; border: 1px solid rgba(229,191,118,.48); border-radius: 50%; background: linear-gradient(145deg, #6e4c30, #322216); font-size: 1.35rem; }
+    .speech { position: relative; max-width: 760px; padding: 16px 19px; border: 1px solid rgba(229,191,118,.25); border-radius: 4px 16px 16px; background: rgba(255,247,226,.07); color: #f1e6d4; font-size: 1.08rem; line-height: 1.9; }
+    .speech::before { position: absolute; top: 0; left: -8px; width: 0; height: 0; border-top: 9px solid rgba(229,191,118,.25); border-left: 9px solid transparent; content: ""; }
+    .sentence-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 13px 16px; border: 1px solid rgba(229,191,118,.25); border-radius: 12px; background: rgba(0,0,0,.2); }
+    .sentence-label { color: var(--muted); }
+    .sentence-value { min-width: 86px; color: #f6d997; font-size: 1.4rem; font-weight: 700; text-align: right; transition: transform .2s ease; }
+    .sentence-value.bump { animation: bump .24s ease; }
+    @keyframes bump { 50% { transform: scale(1.2); } }
+    .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .choice, .announce, .next-button, .restart { min-height: 48px; border: 1px solid rgba(229,191,118,.45); border-radius: 10px; color: #f9efd9; cursor: pointer; transition: transform .15s ease, background .15s ease, border-color .15s ease, opacity .15s ease; }
+    .choice { padding: 11px 13px; background: linear-gradient(180deg, rgba(110,75,44,.76), rgba(65,43,28,.92)); }
+    .choice:hover:not(:disabled), .choice.selected { border-color: #f6d997; background: linear-gradient(180deg, #866039, #56391f); transform: translateY(-1px); }
+    button:disabled { cursor: not-allowed; opacity: .45; }
+    .button-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+    .announce, .next-button, .restart { padding: 12px 20px; background: linear-gradient(180deg, #a5753e, #70451f); color: #fff2d5; font-weight: 700; }
+    .announce:hover:not(:disabled), .next-button:hover, .restart:hover { border-color: #f6d997; background: linear-gradient(180deg, #bd8c50, #825526); transform: translateY(-1px); }
+    .hint { min-height: 1.5em; color: var(--muted); font-size: .9rem; }
+    .gallery { margin-top: 28px; padding: 18px; border: 1px solid rgba(229,191,118,.22); border-radius: 14px; background: rgba(0,0,0,.2); }
+    .gallery-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; color: var(--gold); font-size: .92rem; letter-spacing: .08em; }
+    .gallery-title span:last-child { color: var(--muted); font-size: .8rem; letter-spacing: 0; }
+    .comments { display: grid; gap: 8px; max-height: 230px; overflow-y: auto; scrollbar-color: #795832 transparent; scrollbar-width: thin; }
+    .comment { padding: 10px 12px; border-left: 2px solid rgba(229,191,118,.48); border-radius: 0 8px 8px 0; background: rgba(255,255,255,.045); color: #eadbc3; line-height: 1.55; opacity: 0; transform: translateY(7px); transition: opacity .35s ease, transform .35s ease; }
+    .comment.visible { opacity: 1; transform: translateY(0); }
+    .empty-comments { padding: 10px 0; color: #a99a84; font-size: .92rem; }
+    .summary { padding: 12px 0 6px; text-align: center; }
+    .summary .seal { display: grid; width: 76px; height: 76px; margin: 0 auto 15px; place-items: center; border: 2px solid var(--gold); border-radius: 50%; color: #f6d997; font-size: 2rem; box-shadow: 0 0 30px rgba(229,191,118,.13); }
+    .summary h2 { color: #f6d997; font-size: 1.7rem; }
+    .summary p { color: #e5d7c2; line-height: 1.8; }
+    .summary-stats { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 20px 0; }
+    .stat { min-width: 110px; padding: 12px 16px; border: 1px solid rgba(229,191,118,.25); border-radius: 10px; background: rgba(0,0,0,.2); }
+    .stat strong { display: block; margin-bottom: 4px; color: #f6d997; font-size: 1.35rem; }
+    .hidden { display: none !important; }
+    @media (max-width: 600px) {
+      .court { width: min(100% - 18px, 940px); padding-top: 14px; }
+      header { font-size: .78rem; }
+      .brand { font-size: .92rem; }
+      main { padding: 22px 16px; }
+      .defendant { gap: 10px; }
+      .avatar { flex-basis: 38px; width: 38px; height: 38px; font-size: 1.1rem; }
+      .speech { padding: 13px; font-size: 1rem; }
+      .choices { grid-template-columns: 1fr; }
+      .choice { min-height: 45px; }
+      .button-row { align-items: stretch; flex-direction: column; }
+      .announce, .next-button, .restart { width: 100%; }
+      .gallery { padding: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="court">
+    <header>
+      <div class="brand">⚖ 今日你当法官</div>
+      <div id="progress" class="case-count">准备开庭</div>
+    </header>
+    <section class="courtroom">
+      <div class="bench"></div>
+      <main>
+        <div id="game">
+          <div id="caseLabel" class="case-label"></div>
+          <h1>被告人，请陈述</h1>
+          <div class="defendant">
+            <div class="avatar" aria-hidden="true">🧑‍⚖️</div>
+            <div id="crime" class="speech"></div>
+          </div>
+          <div class="sentence-card" aria-live="polite">
+            <span class="sentence-label">当前判决</span>
+            <span id="sentence" class="sentence-value">尚未选择</span>
+          </div>
+          <div class="choices" aria-label="选择判决">
+            <button class="choice" data-choice="release" type="button">无罪释放</button>
+            <button class="choice" data-choice="five" type="button">+5 年监禁</button>
+            <button class="choice" data-choice="life" type="button">无期徒刑</button>
+          </div>
+          <div class="button-row">
+            <button id="announce" class="announce" type="button" disabled>宣判</button>
+            <div id="hint" class="hint" aria-live="polite">请先选择一项判决。</div>
+            <button id="next" class="next-button hidden" type="button">继续下一案 →</button>
+          </div>
+          <section class="gallery" aria-label="观众席评论">
+            <div class="gallery-title"><span>▤ 观众席</span><span id="galleryNote">等待宣判后发言</span></div>
+            <div id="comments" class="comments" aria-live="polite">
+              <div class="empty-comments">观众们正屏息等待法官的决定……</div>
+            </div>
+          </section>
+        </div>
+        <div id="summary" class="summary hidden"></div>
+      </main>
+    </section>
+  </div>
+  <script>
+    // 案件数据与逻辑分离；severity 可为 0、5、10 或“无期”。
+    const cases = [
+      { id: 1, crime: "我半夜起来上厕所，走错门，直接在仓库的拖把桶里尿了。第二天老板问是谁给拖把施了肥，我没敢吭声。", severity: 0 },
+      { id: 2, crime: "我在电梯里放了个屁，结果电梯门卡住了。邻居们陪我闻了三层楼，我说是暖气管道。", severity: 0 },
+      { id: 3, crime: "我把公司打印机里的纸全打成了购物清单，打印到第八十页才发现老板站在身后。", severity: 0 },
+      { id: 4, crime: "我趁没人把办公室绿植挪到窗边晒太阳，结果它挡住了摄像头。现在大家都觉得我在策划什么。", severity: 0 },
+      { id: 5, crime: "我在超市试吃了十七块饼干，最后买了一包纸巾，因为吃太多有点噎。", severity: 0 },
+      { id: 6, crime: "我把邻居门口的快递拿回家，拆开才发现是我上周买的锅。我又原封不动放回去了。", severity: 0 },
+      { id: 7, crime: "我给共享单车贴了张纸条写着“它今天心情不好”，害得路人绕着它走了一圈。", severity: 0 },
+      { id: 8, crime: "我在图书馆打了个喷嚏，管理员瞪我一眼，我紧张得又打了六个，像在跟他对暗号。", severity: 0 },
+      { id: 9, crime: "我把公司会议室的椅子排成了火车，开会的同事进来后自动坐好，还问谁是司机。", severity: 0 },
+      { id: 10, crime: "我在小区里追着一只塑料袋跑了半条街，以为是我家的狗。它最后卡在路灯上。", severity: 0 },
+      { id: 11, crime: "我趁老板不在把办公室空调调到二十六度。老板回来后宣布公司遭遇了不明暖流。", severity: 0 },
+      { id: 12, crime: "我在便利店门口跟自动门道了三次谢，因为它每次都很礼貌地给我开门。", severity: 0 },
+      { id: 13, crime: "我把自己的午餐放进公用冰箱，贴了“请勿偷吃”。同事照做了，连午餐盒都没敢碰。", severity: 0 },
+      { id: 14, crime: "我在公司卫生间里唱歌忘了关门，出来时发现外面排队的人都跟着我哼副歌。", severity: 0 },
+      { id: 15, crime: "我把楼道里一双没人认领的拖鞋摆正，还配成左右脚朝外。邻居说那像在逃跑。", severity: 0 },
+      { id: 16, crime: "我打喷嚏把帽子喷飞了，帽子正好落进路边垃圾桶。我为了捡它，假装在做环保宣传。", severity: 0 },
+      { id: 17, crime: "我在公交车上睡着了，醒来后把司机叫成班主任，还问今天有没有小测验。", severity: 0 },
+      { id: 18, crime: "我往办公室饮水机旁放了个空杯子，忘了拿走。三天后它有了自己的工位和会议邀请。", severity: 0 },
+      { id: 19, crime: "我在公园跟鸽子抢面包屑，鸽子赢了。我不服，又拿出一块，最后被鸽群包围。", severity: 0 },
+      { id: 20, crime: "我把电梯里的楼层按钮按亮一排，只因为觉得它们像一架钢琴。邻居说那首曲子不太吉利。", severity: 0 },
+      { id: 21, crime: "我用公司的订书机订了三十页空白纸，想练练手。后来大家以为那是新制度文件。", severity: 0 },
+      { id: 22, crime: "我在自助餐厅把一颗葡萄滚到桌子底下，它一路滚进邻桌的鞋里。我没敢去认领。", severity: 0 },
+      { id: 23, crime: "我把闹钟设成凌晨五点，醒来后按掉又继续睡，成功吵醒了整栋楼。", severity: 0 },
+      { id: 24, crime: "我在超市推着空购物车绕了四圈，最后忘了要买什么，推着车去问了保安。", severity: 0 },
+      { id: 25, crime: "我在雨天踩水坑玩，水溅到了自己的裤子。我回家换衣服时还怪天气不讲武德。", severity: 0 },
+      { id: 26, crime: "我为了证明办公室的钟走得不准，盯着它看了半小时。结果是我自己的手表停了。", severity: 0 },
+      { id: 27, crime: "我把一只袜子挂在阳台上晒，风把它吹到邻居家。他家猫把袜子当成了新朋友。", severity: 0 },
+      { id: 28, crime: "我在小区群里发了“今晚月亮真圆”，后来才发现今天是大雾天，大家看的是路灯。", severity: 0 },
+      { id: 29, crime: "我把洗衣机里的衣服忘了三天，打开时它们已经发展出了一个潮湿的小社会。", severity: 0 },
+      { id: 30, crime: "我对着智能音箱说了十分钟“请播放音乐”，它最后回答：要不你先说清楚想听什么？", severity: 0 },
+      { id: 31, crime: "我骑共享单车忘记上锁，车在原地多计了两小时费。我回来后对它说了声抱歉。", severity: 5 },
+      { id: 32, crime: "我从公司食堂多拿了一根筷子回家，第二天良心不安，带了一把勺子赔回去。", severity: 5 },
+      { id: 33, crime: "我把小区的“请勿踩草坪”牌子搬到草坪中央，觉得它应该站在最需要被保护的地方。", severity: 5 },
+      { id: 34, crime: "我在公交车上假装听不见报站，坐过了六站，最后跟司机说我是来体验城市的。", severity: 5 },
+      { id: 35, crime: "我在公司茶水间把最后一块蛋糕吃了，还把空盘子洗干净放回去，制造了蛋糕自行消失的悬案。", severity: 5 },
+      { id: 36, crime: "我把楼下外卖架上的袋子挪了位置，想给后面的外卖腾地方，结果全楼开始找自己的午饭。", severity: 5 },
+      { id: 37, crime: "我在停车场把车停进了两个车位中间，原因是我觉得那个位置看起来很孤单。", severity: 5 },
+      { id: 38, crime: "我在路边摘了一朵花送给朋友，才发现那是市政新栽的。花坛管理大叔追了我半条街。", severity: 5 },
+      { id: 39, crime: "我把健身房跑步机速度调到很快，想看看空机器能跑多快。它最后把我的水瓶送上了飞船。", severity: 5 },
+      { id: 40, crime: "我在办公室把公共零食吃完了，还把包装袋叠成纸鹤放在桌上，没想到没人觉得这算道歉。", severity: 5 },
+      { id: 41, crime: "我把门口的垃圾袋放错了回收桶，后来看到环卫工人把它拎出来。我给他鞠了个躬。", severity: 5 },
+      { id: 42, crime: "我在便利店试用了三支不同口味的润唇膏，最后一支也没买，因为忘了自己原本要买什么。", severity: 5 },
+      { id: 43, crime: "我在停车场按了好几次车钥匙，试图找到自己的车。车主出来问我是不是在给他的车鼓掌。", severity: 5 },
+      { id: 44, crime: "我把小区公告栏上的旧通知揭下来，贴上自己的寻猫启事。猫后来在我家沙发底下。", severity: 5 },
+      { id: 45, crime: "我偷懒没遛狗，把狗绳系在扫地机器人上。机器人带着狗绕客厅转了七圈，狗看起来还挺满意。", severity: 5 },
+      { id: 46, crime: "我从公司会议室拿走一支笔，回家后发现笔上贴着“会议室专用”。我把它供在书桌上反省。", severity: 5 },
+      { id: 47, crime: "我在食堂插队，只因为没看见队伍从哪开始。等发现时，我已经排到了大厨跟前。", severity: 5 },
+      { id: 48, crime: "我把小区里一辆没锁的儿童车推回了楼下，结果家长以为车自己学会了回家。", severity: 5 },
+      { id: 49, crime: "我在公园喂鸭子，把面包扔得太远，一只鸭子追着我走了三圈，坚信我还欠它一口。", severity: 5 },
+      { id: 50, crime: "我在办公室把打印好的文件拿错了，带回家才发现上面全是别人的年度目标和一个巨大的错别字。", severity: 5 },
+      { id: 51, crime: "我半夜把小区共享长椅搬到树荫下，第二天物业以为长椅会自己散步，调了监控。", severity: 5 },
+      { id: 52, crime: "我在餐馆把没喝完的汤倒进保温杯，结果杯盖没拧紧，回家一路像带着一口小火锅。", severity: 5 },
+      { id: 53, crime: "我为了赶公交闯了红灯，跑到对面发现车还没来，只能站那儿假装自己是在晨跑。", severity: 10 },
+      { id: 54, crime: "我没问邻居就把他的快递暂时放进自己家，结果我出差一周，快递在我家过得比我还久。", severity: 5 },
+      { id: 55, crime: "我在公共洗手间把水龙头开着洗手，接了个电话忘了关，回来时洗手池像个迷你瀑布。", severity: 5 },
+      { id: 56, crime: "我在楼道里放了个屁，正好触发声控灯，邻居以为有人在用奇怪方式召唤灯神。", severity: 5 },
+      { id: 57, crime: "我偷偷把邻居门口的鞋摆成一条直线，结果他以为遇到了鞋贼。", severity: 5 },
+      { id: 58, crime: "我在办公室把老板的椅子调低了一格，他坐下后以为自己突然长高了，开会讨论了十分钟。", severity: 5 },
+      { id: 59, crime: "我开车时看手机导航，差点错过路口，旁边的乘客替我大喊“法官大人请看路”。", severity: 10 },
+      { id: 60, crime: "我没经过允许拿了同事桌上的橘子，剥开后发现橘子上写着他的名字。我把果皮也赔给他了。", severity: 5 },
+      { id: 61, crime: "我喝醉后把路边的交通锥带回家，说要给它找个温暖的家。第二天醒来，它在我床边站岗。", severity: 10 },
+      { id: 62, crime: "我在商店顺手拿了一副太阳镜没付钱，走到门口才发现它是装饰模型，鼻梁上还粘着胶。", severity: 10 },
+      { id: 63, crime: "我为了省停车费把车停在消防通道，回来时被贴了罚单。我说我只是让车临时透口气。", severity: 10 },
+      { id: 64, crime: "我在网上买了别人的账号，冒充他给朋友发消息借钱。对方一开口问午饭吃啥，我当场露馅。", severity: 10 },
+      { id: 65, crime: "我把公司报销单上的出租车费用多写了二十块，财务问我是不是把车开上了珠穆朗玛峰。", severity: 10 },
+      { id: 66, crime: "我把共享单车骑进商场躲雨，结果自动扶梯把车和我一起送上二楼，保安一路跟着鼓掌。", severity: 10 },
+      { id: 67, crime: "我为了报复邻居半夜唱歌，把音箱对着墙放了一整晚海浪声。结果他问我是不是在经营海鲜店。", severity: 10 },
+      { id: 68, crime: "我在小区楼顶放烟花庆祝生日，火星把晾衣服的袜子烫了个洞。我赔了三双，还送了洗衣液。", severity: 10 },
+      { id: 69, crime: "我在网上卖了根本不存在的限量球鞋，收了定金后才意识到自己连鞋盒都没有。", severity: 10 },
+      { id: 70, crime: "我把公司的公章借回家压泡面，第二天才发现它盖在购物清单上，像给洗发水批了公文。", severity: 10 },
+      { id: 71, crime: "我酒后开车，幸好被交警拦下。我现在明白，方向盘不是用来给勇气打气的。", severity: 10 },
+      { id: 72, crime: "我在网上散布假停水通知，整栋楼提前囤水。现在我家堆着二十桶水，像开了小型水库。", severity: 10 },
+      { id: 73, crime: "我把邻居门上的门牌号换了位置，想开个玩笑。快递员把整栋楼的包裹送成了一场寻宝游戏。", severity: 10 },
+      { id: 74, crime: "我借了朋友的电动车去买菜，没问就骑出了城，回来时后座绑着三颗白菜和一只迷路的气球。", severity: 10 },
+      { id: 75, crime: "我在餐厅没付账就离开，回家发现手机支付失败。第二天我带着钱和一盒饼干回去道歉。", severity: 10 },
+      { id: 76, crime: "我把公司电脑里的文件删了，以为是临时文件。恢复后发现那是整个部门的年终报告。", severity: 10 },
+      { id: 77, crime: "我在小区用扩音器叫卖自制煎饼，没办许可，喊到一半物业把我和煎饼一起请进办公室。", severity: 10 },
+      { id: 78, crime: "我未经允许把同事的照片做成表情包发到工作群，大家笑了，但他让我以后先问一声。", severity: 10 },
+      { id: 79, crime: "我在网上发布了别人的住址和电话，害对方被陌生人骚扰。我承认这不是玩笑，已经删除并道歉。", severity: 10 },
+      { id: 80, crime: "我醉酒后踢坏了酒吧门口的花盆，第二天清醒了去赔钱，还帮老板把新花盆搬上三楼。", severity: 10 },
+      { id: 81, crime: "我伪造合同骗走了好几个人的积蓄，原本想买艘游艇，最后只买得起一把塑料小船。", severity: "无期" },
+      { id: 82, crime: "我长期偷走邻居的包裹还转卖牟利。直到有天拆开一箱猫砂，我才知道报应真的有重量。", severity: 10 },
+      { id: 83, crime: "我为了骗保险故意把仓库里的货烧了，火势差点蔓延到附近居民楼。我知道这事非常严重。", severity: "无期" },
+      { id: 84, crime: "我开车撞伤了人还逃逸，后来自己回去投案。我不该把害怕当成逃跑的理由。", severity: "无期" },
+      { id: 85, crime: "我组织人冒充客服骗走很多老人的钱，还把赃款藏在假胡萝卜里，结果被狗先找到了。", severity: "无期" },
+      { id: 86, crime: "我非法闯进别人家偷东西，翻箱倒柜半天，只拿走一台坏电饭锅和一张过期优惠券。", severity: 10 },
+      { id: 87, crime: "我拿刀威胁路人交出财物，虽然没人受伤，但我知道这不是一句“当时冲动”就能带过的。", severity: "无期" },
+      { id: 88, crime: "我为了报复竞争对手故意破坏他的店铺，还把店门口的招牌倒着装回去了。", severity: 10 },
+      { id: 89, crime: "我非法卖掉公司的客户资料，拿钱买了一套豪华办公椅，后来发现椅子比我的前途还稳。", severity: 10 },
+      { id: 90, crime: "我酒后开车撞坏了路边护栏，还试图把护栏扶起来假装没事。路过的羊看完了全程。", severity: 10 },
+      { id: 91, crime: "我参与绑架勒索，还把谈判地点选在儿童游乐场旁边，结果被滑梯上的小朋友认出来了。", severity: "无期" },
+      { id: 92, crime: "我在公司长期挪用公款，偷偷给自己买了十几台同型号电饭锅，家里能同时煮一个村的饭。", severity: 10 },
+      { id: 93, crime: "我故意破坏公共设施，让整条街的路灯都不亮了。晚上回家时，我自己也被台阶绊了一跤。", severity: 10 },
+      { id: 94, crime: "我假冒医生卖假药，害人耽误治疗。我承认这是严重犯罪，也愿意承担责任并赔偿受害者。", severity: "无期" },
+      { id: 95, crime: "我参与网络诈骗，冒充远方亲戚借钱。有人问我小时候住哪，我答了个地图都找不到的地方。", severity: 10 },
+      { id: 96, crime: "我持械抢劫一家便利店，拿走了钱和一包薯片。监控里我还礼貌地跟店员说了谢谢。", severity: "无期" },
+      { id: 97, crime: "我故意污染附近河道，想省下处理成本。后来鱼都不愿意靠近，我才知道省钱也有代价。", severity: "无期" },
+      { id: 98, crime: "我为了逃债伪造身份，还把自己登记成不存在的远房表亲。欠款没消失，表亲倒是多了一个。", severity: 10 },
+      { id: 99, crime: "我参与策划了一起严重袭击，造成多人受伤。我没有借口，只能为自己的行为承担后果。", severity: "无期" },
+      { id: 100, crime: "我开车时故意冲撞路障逃避检查，差点伤到执勤人员。现在我知道这不是一场能靠运气赢的比赛。", severity: "无期" }
+    ];
+
+    const commentPools = {
+      lenient: [
+        "判轻了吧？这事可不能一句“下次注意”就算了。",
+        "就这？法官是不是刚睡醒？",
+        "我看这判决轻得像一片羽毛。",
+        "这都不判？我申请替观众席敲一下法槌。",
+        "被告听完判决，估计已经在门口打车了。",
+        "法官大人，您是不是把刑期单位看成分钟了？",
+        "这判决也太宽容了，观众席都替受害者着急。",
+        "要不再看看案情？我刚才听得很认真。",
+        "这就放过他了？我手里的瓜都还没吃完。",
+        "被告差点以为自己来领了张停车券。",
+        "这判得也太轻松了，法槌都没来得及热身。",
+        "请问这是法院还是温柔劝导热线？",
+        "我觉得被告会把这次当成成功的经验。",
+        "判得这么轻，连他的良心都没被叫醒。",
+        "观众席一致认为：法官今天心情太好了。"
+      ],
+      veryLenient: [
+        "判轻了！这不是小打小闹，不能就这么算了！",
+        "法官疯了吗？这么严重的事居然轻轻放过？",
+        "这判决轻得离谱，受害者听了得多难受啊。",
+        "我听完都想替法槌申请加班了。",
+        "被告差点当庭问：我真的可以走了吗？",
+        "这不是宽容，这是把案情直接跳过去了吧？",
+        "刑期呢？我只看到法官的善良跑出来了。",
+        "这么大的事只判这点？观众席不同意！",
+        "这判决轻得让人怀疑我们听的是不是同一个案子。",
+        "要不法官和被告交换一下位置再听听？",
+        "这也能放？被告的律师都快憋不住笑了。",
+        "判轻了！请把法槌拿稳，别让它替被告求情。"
+      ],
+      fair: [
+        "判得好，既讲道理也有分寸。",
+        "公正！这回法槌敲得很稳。",
+        "我觉得这个判决挺合适，观众席举双手赞成。",
+        "有理有据，法官今天状态不错。",
+        "判得刚刚好，多一分嫌重，少一分嫌轻。",
+        "这才像个认真听完案情的判决。",
+        "公正合理，被告和观众都能听明白。",
+        "法官大人这一锤，敲得大家心里都踏实。",
+        "我愿称之为本庭最佳判决之一。",
+        "合适！连我旁边的瓜都点头了。",
+        "这个判决有力度，也有分寸。",
+        "听完案情再看判决：嗯，合理。"
+      ],
+      harsh: [
+        "太重了吧？被告差点当场把自己判明白了。",
+        "法官疯了？这刑期听着像把好几桩案子叠一起了。",
+        "判得有点狠，法槌是不是今天心情不好？",
+        "这刑罚重得让观众席都安静了。",
+        "法官大人，咱们是不是该再核对一下案情？",
+        "判得这么重，连被告的表情都开始排队了。",
+        "这下手也太重了，建议法官先喝口水。",
+        "有必要判到这个份上吗？我替被告捏把汗。",
+        "这判决像是把今天的不开心都敲进去了。",
+        "法槌落下时，我感觉天花板都抖了一下。",
+        "偏重了，给人留点改过自新的机会吧。",
+        "我听见观众席里有人小声说：是不是判错人了？"
+      ],
+      veryHarsh: [
+        "太重了！这刑期都快把日历翻烂了！",
+        "法官疯了吧？这判决比案情本身还吓人。",
+        "这么判，被告出狱时隔壁店都换了招牌。",
+        "法槌先放下，咱们冷静一下再说。",
+        "这也太重了，观众席从吃瓜改成抱头了。",
+        "请问被告是犯了一件事，还是把整本法典都犯了？",
+        "这刑罚重得像法官把计算器按成了连乘。",
+        "我建议给法官也配个冷静按钮。",
+        "被告听完判决，开始怀疑自己是不是穿越了。",
+        "判过头了！这一下连法庭木地板都在求情。",
+        "刑罚重到让人忘了原案到底是什么。",
+        "法官大人，您的法槌是不是按了加强模式？"
+      ]
+    };
+
+    // 集中管理案件进度、当前判决以及逐条播放评论的状态。
+    const state = {
+      caseIndex: 0,
+      sentenceYears: null,
+      choice: null,
+      playingComments: false,
+      timerIds: [],
+      totals: { lenient: 0, fair: 0, harsh: 0 }
+    };
+
+    const progressEl = document.getElementById("progress");
+    const caseLabelEl = document.getElementById("caseLabel");
+    const crimeEl = document.getElementById("crime");
+    const sentenceEl = document.getElementById("sentence");
+    const hintEl = document.getElementById("hint");
+    const announceBtn = document.getElementById("announce");
+    const nextBtn = document.getElementById("next");
+    const commentsEl = document.getElementById("comments");
+    const galleryNoteEl = document.getElementById("galleryNote");
+    const gameEl = document.getElementById("game");
+    const summaryEl = document.getElementById("summary");
+    const choiceButtons = [...document.querySelectorAll(".choice")];
+
+    function playClickSound() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        const context = new AudioContextClass();
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = "triangle";
+        oscillator.frequency.setValueAtTime(520, context.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(260, context.currentTime + .09);
+        gain.gain.setValueAtTime(.08, context.currentTime);
+        gain.gain.exponentialRampToValueAtTime(.001, context.currentTime + .12);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start();
+        oscillator.stop(context.currentTime + .12);
+        oscillator.onended = () => context.close();
+      } catch (error) {
+        // 浏览器禁用音频时不影响游戏流程。
+      }
+    }
+
+    function renderCase() {
+      const currentCase = cases[state.caseIndex];
+      state.sentenceYears = null;
+      state.choice = null;
+      state.playingComments = false;
+      progressEl.textContent = `案件 ${state.caseIndex + 1} / ${cases.length}`;
+      caseLabelEl.textContent = `第 ${state.caseIndex + 1} 案 · 请听取陈述`;
+      crimeEl.textContent = `“${currentCase.crime}”`;
+      sentenceEl.textContent = "尚未选择";
+      hintEl.textContent = "请先选择一项判决。";
+      commentsEl.innerHTML = '<div class="empty-comments">观众们正屏息等待法官的决定……</div>';
+      galleryNoteEl.textContent = "等待宣判后发言";
+      nextBtn.classList.add("hidden");
+      announceBtn.classList.remove("hidden");
+      announceBtn.disabled = true;
+      choiceButtons.forEach(button => {
+        button.disabled = false;
+        button.classList.remove("selected");
+      });
+    }
+
+    function updateSentenceDisplay() {
+      if (state.choice === "release") sentenceEl.textContent = "无罪释放";
+      else if (state.choice === "life") sentenceEl.textContent = "无期徒刑";
+      else if (state.choice === "years") sentenceEl.textContent = `${state.sentenceYears} 年`;
+      else sentenceEl.textContent = "尚未选择";
+
+      sentenceEl.classList.remove("bump");
+      void sentenceEl.offsetWidth;
+      sentenceEl.classList.add("bump");
+      announceBtn.disabled = state.choice === null || state.playingComments;
+    }
+
+    function chooseVerdict(choice) {
+      if (state.playingComments) return;
+      playClickSound();
+      if (choice === "release") {
+        state.choice = "release";
+        state.sentenceYears = 0;
+      } else if (choice === "life") {
+        state.choice = "life";
+        state.sentenceYears = null;
+      } else {
+        state.choice = "years";
+        state.sentenceYears = state.sentenceYears === null ? 5 : state.sentenceYears + 5;
+      }
+      choiceButtons.forEach(button => button.classList.toggle("selected", button.dataset.choice === choice));
+      hintEl.textContent = "确认无误后，请点击“宣判”。";
+      updateSentenceDisplay();
+    }
+
+    function getVerdictYears() {
+      if (state.choice === "life") return 30;
+      if (state.choice === "release") return 0;
+      return state.sentenceYears;
+    }
+
+    function getSeverityYears(severity) {
+      return severity === "无期" ? 30 : severity;
+    }
+
+    function getJudgmentCategory(currentCase) {
+      const difference = getVerdictYears() - getSeverityYears(currentCase.severity);
+      // 差值以年计：负数偏轻，正数偏重，超过十年视为明显失衡。
+      if (difference <= -10) return "veryLenient";
+      if (difference < 0) return "lenient";
+      if (difference === 0) return "fair";
+      if (difference >= 10) return "veryHarsh";
+      return "harsh";
+    }
+
+    function getOverallStyle() {
+      const { lenient, fair, harsh } = state.totals;
+      if (fair >= lenient && fair >= harsh) return "公正稳健型：你认真听取案情，判决拿捏得恰到好处。";
+      if (lenient > harsh) return "心软宽容型：你总愿意给人机会，但观众席偶尔替你捏把汗。";
+      if (harsh > lenient) return "铁面严厉型：你的法槌很有存在感，偶尔也可以留一点回旋余地。";
+      return "风格多变型：你的判决让观众席始终猜不透下一锤会落在哪里。";
+    }
+
+    function chooseComments(category) {
+      const pool = [...commentPools[category]];
+      const count = 5 + Math.floor(Math.random() * 2);
+      const selected = [];
+      while (selected.length < count) {
+        const index = Math.floor(Math.random() * pool.length);
+        selected.push(pool.splice(index, 1)[0]);
+      }
+      return selected;
+    }
+
+    function playComments(category) {
+      const comments = chooseComments(category);
+      commentsEl.innerHTML = "";
+      galleryNoteEl.textContent = "观众正在发表意见……";
+      state.playingComments = true;
+      announceBtn.disabled = true;
+      choiceButtons.forEach(button => button.disabled = true);
+      nextBtn.classList.add("hidden");
+
+      comments.forEach((text, index) => {
+        const timerId = window.setTimeout(() => {
+          const item = document.createElement("div");
+          item.className = "comment";
+          item.textContent = text;
+          commentsEl.appendChild(item);
+          requestAnimationFrame(() => item.classList.add("visible"));
+          commentsEl.scrollTop = commentsEl.scrollHeight;
+          if (index === comments.length - 1) {
+            state.playingComments = false;
+            galleryNoteEl.textContent = "本案评论完毕";
+            hintEl.textContent = "观众已经说完，可以继续下一案。";
+            nextBtn.textContent = state.caseIndex === cases.length - 1 ? "查看最终总结 →" : "继续下一案 →";
+            nextBtn.classList.remove("hidden");
+          }
+        }, 650 * index + 350);
+        state.timerIds.push(timerId);
+      });
+    }
+
+    function deliverVerdict() {
+      if (state.choice === null || state.playingComments) return;
+      playClickSound();
+      const category = getJudgmentCategory(cases[state.caseIndex]);
+      if (category === "fair") state.totals.fair++;
+      else if (category.includes("Lenient")) state.totals.lenient++;
+      else state.totals.harsh++;
+      hintEl.textContent = "法槌落下——";
+      announceBtn.classList.add("hidden");
+      playComments(category);
+    }
+
+    function showSummary() {
+      gameEl.classList.add("hidden");
+      summaryEl.classList.remove("hidden");
+      progressEl.textContent = "全部案件审理完毕";
+      const verdictCount = state.totals.lenient + state.totals.fair + state.totals.harsh;
+      summaryEl.innerHTML = `
+        <div class="seal" aria-hidden="true">⚖</div>
+        <h2>本庭今日结案</h2>
+        <p>${getOverallStyle()}</p>
+        <div class="summary-stats">
+          <div class="stat"><strong>${cases.length}</strong>案件总数</div>
+          <div class="stat"><strong>${state.totals.fair}</strong>公正判决</div>
+          <div class="stat"><strong>${state.totals.lenient}</strong>偏轻判决</div>
+          <div class="stat"><strong>${state.totals.harsh}</strong>偏重判决</div>
+        </div>
+        <p>你完成了 ${verdictCount} 次宣判。观众席已经准备好下一轮的瓜。</p>
+        <button id="restart" class="restart" type="button">重新开始</button>
+      `;
+      document.getElementById("restart").addEventListener("click", restartGame);
+    }
+
+    function goToNextCase() {
+      if (state.playingComments) return;
+      if (state.caseIndex >= cases.length - 1) {
+        showSummary();
+        return;
+      }
+      state.caseIndex++;
+      renderCase();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function restartGame() {
+      state.timerIds.forEach(timerId => window.clearTimeout(timerId));
+      state.timerIds = [];
+      state.caseIndex = 0;
+      state.sentenceYears = null;
+      state.choice = null;
+      state.playingComments = false;
+      state.totals = { lenient: 0, fair: 0, harsh: 0 };
+      summaryEl.classList.add("hidden");
+      gameEl.classList.remove("hidden");
+      renderCase();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    choiceButtons.forEach(button => button.addEventListener("click", () => chooseVerdict(button.dataset.choice)));
+    announceBtn.addEventListener("click", deliverVerdict);
+    nextBtn.addEventListener("click", goToNextCase);
+    renderCase();
+  </script>
+</body>
+</html>
